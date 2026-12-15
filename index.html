@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guardaroba — outfit e reselling</title>
+<meta name="description" content="Guardaroba digitale gratuito: capi con foto, outfit abbinati, magazzino e reselling su Vinted, riconoscimento AI con la tua chiave gratuita.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#14532d">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{--bg:#f6f3ec;--card:#fff;--ink:#1c2420;--mut:#68736c;--grn:#166534;--grn2:#14532d;--line:#e3ddd0;--red:#b91c1c;--gold:#b45309}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(135deg,var(--grn2),var(--grn));color:#fff;padding:18px 16px 12px}
+header h1{margin:0;font-size:26px}header p{margin:4px 0 0;opacity:.9;font-size:14px}
+nav{display:flex;gap:6px;overflow-x:auto;padding:10px 12px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+nav button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font-size:15px;cursor:pointer;white-space:nowrap}
+nav button.on{background:var(--grn);color:#fff;border-color:var(--grn)}
+main{max-width:980px;margin:0 auto;padding:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.card img{width:100%;height:170px;object-fit:cover;display:block;background:#e9e4d8}
+.card .b{padding:10px}.card h3{margin:0 0 4px;font-size:16px}.mut{color:var(--mut);font-size:13px}
+.badge{display:inline-block;background:#dcfce7;color:var(--grn2);border-radius:999px;padding:2px 8px;font-size:12px;margin:2px 2px 0 0}
+.badge.warn{background:#fef3c7;color:var(--gold)}
+.btn{background:var(--grn);color:#fff;border:0;border-radius:10px;padding:11px 16px;font-size:16px;cursor:pointer}
+.btn.sec{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.danger{background:var(--red)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+input,select,textarea{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:#fff}
+label{font-size:13px;color:var(--mut);display:block;margin:10px 0 4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:560px){.two{grid-template-columns:1fr}}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;z-index:20;overflow:auto}
+.modal.open{display:block}.sheet{background:#fff;max-width:720px;margin:18px auto;border-radius:16px;padding:18px}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap}.thumbs figure{margin:0;width:92px}.thumbs img{width:92px;height:92px;object-fit:cover;border-radius:10px}
+.thumbs select{font-size:13px;padding:5px}.thumbs button{width:100%;margin-top:4px}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden}
+th,td{padding:9px;border-bottom:1px solid var(--line);text-align:left;font-size:14px}
+.pos{color:var(--grn);font-weight:700}.neg{color:var(--red);font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px}.stat b{font-size:20px;display:block}
+.empty{text-align:center;color:var(--mut);padding:36px 10px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:11px 18px;border-radius:999px;display:none;z-index:50;max-width:92vw;text-align:center}
+.check{display:flex;gap:8px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px;margin:6px 0}
+.check input{width:auto}.check img{width:44px;height:44px;object-fit:cover;border-radius:8px}
+.note{background:#fef9c3;border:1px solid #fde68a;border-radius:12px;padding:12px;font-size:14px}
+a{color:var(--grn)}
+</style>
+</head>
+<body>
+<header><h1>👕 Guardaroba</h1><p>Capi, outfit abbinati e reselling — gratis, senza account, dati solo sul tuo dispositivo.</p></header>
+<nav id="tabs">
+<button data-tab="guardaroba" class="on">Guardaroba</button>
+<button data-tab="outfit">Outfit</button>
+<button data-tab="magazzino">Magazzino</button>
+<button data-tab="vetrina">Vetrina pubblica</button>
+<button data-tab="impostazioni">Impostazioni AI</button>
+</nav>
+<main id="app"></main>
+<div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const eur=n=>isFinite(n)?Number(n).toLocaleString("it-IT",{style:"currency",currency:"EUR"}):"—";
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+function margin(paid,sell){paid=+paid||0;sell=+sell||0;const m=sell-paid;return{euro:m,pct:paid?m/paid*100:null}}
+function adText(it){return [it.name,it.brand?("Marca: "+it.brand):"",it.size?("Taglia: "+it.size):"",it.color?("Colore: "+it.color):"",it.conditions?("Condizioni: "+it.conditions):"",it.description||"",it.sellPrice?("Prezzo: "+eur(it.sellPrice)):""].filter(Boolean).join("\n")}
+/* IndexedDB semplice chiave-valore */
+const DB={db:null,open(){return new Promise((res,rej)=>{const r=indexedDB.open("guardaroba-db",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>{DB.db=r.result;res()};r.onerror=()=>rej(r.error)})},
+get(k){return new Promise(res=>{const t=DB.db.transaction("kv").objectStore("kv").get(k);t.onsuccess=()=>res(t.result);t.onerror=()=>res(null)})},
+set(k,v){return new Promise(res=>{const t=DB.db.transaction("kv","readwrite").objectStore("kv").put(v,k);t.onsuccess=()=>res();t.onerror=()=>res()})}};
+let items=[],outfits=[],tab="guardaroba",filterState="tutti",query="";
+async function save(){await DB.set("items",items);await DB.set("outfits",outfits)}
+function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";setTimeout(()=>t.style.display="none",3200)}
+const STATES={guardaroba:"In guardaroba",magazzino:"In magazzino",vendita:"In vendita",venduto:"Venduto"};
+const CATS=["Maglione","Felpa","T-shirt","Camicia","Giacca","Jeans","Pantaloni","Scarpe","Cappello","Occhiali","Borsa","Accessori","Altro"];
+function cover(it){return it.photos&&it.photos[0]?it.photos[0].src:""}
+function itemCard(it,pub){const m=margin(it.paid,it.sellPrice);return `<div class="card">${cover(it)?`<img src="${cover(it)}" alt="">`:`<div style="height:170px;display:grid;place-items:center;font-size:52px;background:#e9e4d8">👕</div>`}
+<div class="b"><h3>${esc(it.name||"Capo")}</h3><div class="mut">${esc([it.brand,it.size,it.color].filter(Boolean).join(" · "))}</div>
+<span class="badge">${esc(it.category||"")}</span><span class="badge warn">${STATES[it.state]||it.state}</span>
+${pub?(it.sellPrice?`<div style="margin-top:6px"><b>${eur(it.sellPrice)}</b></div>`:""):`<div class="mut" style="margin-top:6px">Pagato ${eur(it.paid)}${it.sellPrice?` · Annuncio ${eur(it.sellPrice)} · <span class="${m.euro>=0?"pos":"neg"}">${eur(m.euro)}${m.pct!=null?" ("+m.pct.toFixed(0)+"%)":""}</span>`:""}</div>
+<div class="row"><button class="btn sec" onclick="editItem('${it.id}')">Modifica</button><button class="btn sec" onclick="copyAd('${it.id}')">Copia annuncio</button></div>`}
+</div></div>`}
+function render(){
+ document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===tab));
+ const a=$("#app");
+ if(tab==="guardaroba"){
+  let list=items.filter(i=>(filterState==="tutti"||i.state===filterState)&&JSON.stringify(i).toLowerCase().includes(query.toLowerCase()));
+  a.innerHTML=`<div class="row"><button class="btn" onclick="editItem()">+ Nuovo capo</button>
+  <select style="width:auto" onchange="filterState=this.value;render()"><option value="tutti">Tutti gli stati</option>${Object.entries(STATES).map(([k,v])=>`<option value="${k}" ${filterState===k?"selected":""}>${v}</option>`).join("")}</select>
+  <input style="width:auto;flex:1" placeholder="Cerca capo, marca…" value="${esc(query)}" oninput="query=this.value;renderKeep(this)"></div>
+  ${list.length?`<div class="grid">${list.map(i=>itemCard(i)).join("")}</div>`:`<div class="empty">Nessun capo ancora.<br>Tocca “+ Nuovo capo”, carica foto fronte ed etichetta e lascia che l'AI lo riconosca.</div>`}`;
+ }
+ if(tab==="outfit"){
+  a.innerHTML=`<div class="row"><button class="btn" onclick="editOutfit()">+ Nuovo outfit</button></div>`+
+  (outfits.length?outfits.map(o=>{const its=o.itemIds.map(id=>items.find(i=>i.id===id)).filter(Boolean);
+   return `<div class="card" style="margin-bottom:12px"><div class="b"><h3>${esc(o.name)} ${o.public?'<span class="badge">pubblico</span>':''}</h3>
+   <div class="mut">${esc(o.notes||"")}</div><div class="thumbs" style="margin-top:8px">${its.map(i=>cover(i)?`<figure><img src="${cover(i)}"><figcaption class="mut">${esc(i.name)}</figcaption></figure>`:"").join("")}</div>
+   <div class="row"><button class="btn sec" onclick="editOutfit('${o.id}')">Modifica</button><button class="btn danger" onclick="delOutfit('${o.id}')">Elimina</button></div></div></div>`}).join("")
+  :`<div class="empty">Nessun outfit. Crea un set: cappello, occhiali, maglione, pantaloni, scarpe… lo stesso capo può stare in più set.</div>`);
+ }
+ if(tab==="magazzino"){
+  const wh=items.filter(i=>["magazzino","vendita","venduto"].includes(i.state));
+  const invested=wh.reduce((s,i)=>s+(+i.paid||0),0),sold=items.filter(i=>i.state==="venduto");
+  const revenue=sold.reduce((s,i)=>s+(+i.soldPrice||+i.sellPrice||0),0),profit=sold.reduce((s,i)=>s+margin(i.paid,i.soldPrice||i.sellPrice).euro,0);
+  a.innerHTML=`<div class="stats"><div class="stat"><span class="mut">Investito in magazzino</span><b>${eur(invested)}</b></div>
+  <div class="stat"><span class="mut">Incassato (venduti)</span><b>${eur(revenue)}</b></div>
+  <div class="stat"><span class="mut">Guadagno venduti</span><b class="${profit>=0?"pos":"neg"}">${eur(profit)}</b></div>
+  <div class="stat"><span class="mut">Capi in vendita</span><b>${items.filter(i=>i.state==="vendita").length}</b></div></div>
+  ${wh.length?`<div style="overflow-x:auto"><table><tr><th>Capo</th><th>Stato</th><th>Pagato</th><th>Annuncio Vinted</th><th>Margine</th><th></th></tr>
+  ${wh.map(i=>{const m=margin(i.paid,i.state==="venduto"?(i.soldPrice||i.sellPrice):i.sellPrice);return `<tr><td>${esc(i.name)}<br><span class="mut">${esc(i.brand||"")}</span></td><td>${STATES[i.state]}</td><td>${eur(i.paid)}</td><td>${eur(i.sellPrice)}</td><td class="${m.euro>=0?"pos":"neg"}">${eur(m.euro)}${m.pct!=null?" ("+m.pct.toFixed(0)+"%)":""}</td><td><button class="btn sec" onclick="copyAd('${i.id}')">Annuncio</button></td></tr>`}).join("")}</table></div>`
+  :`<div class="empty">Magazzino vuoto: sposta un capo in “magazzino” o “in vendita” per vedere margini e totali.</div>`}`;
+ }
+ if(tab==="vetrina"){
+  const pub=items.filter(i=>i.state==="vendita"),po=outfits.filter(o=>o.public);
+  a.innerHTML=`<div class="note">Anteprima di come vedono gli altri la tua vetrina: solo capi in vendita e outfit pubblici. <b>Prezzi di acquisto e margini non compaiono mai.</b></div>
+  <h2>In vendita</h2>${pub.length?`<div class="grid">${pub.map(i=>itemCard(i,true)).join("")}</div>`:`<p class="mut">Nessun capo in vendita.</p>`}
+  <h2>Outfit</h2>${po.length?po.map(o=>`<div class="card" style="margin-bottom:10px"><div class="b"><h3>${esc(o.name)}</h3><div class="thumbs">${o.itemIds.map(id=>items.find(i=>i.id===id)).filter(Boolean).map(i=>cover(i)?`<figure><img src="${cover(i)}"><figcaption class="mut">${esc(i.name)}</figcaption></figure>`:"").join("")}</div></div></div>`).join(""):`<p class="mut">Nessun outfit pubblico: rendine pubblico uno dalla sezione Outfit.</p>`}`;
+ }
+ if(tab==="impostazioni"){
+  const key=localStorage.getItem("guardaroba_gemini_key")||"";
+  a.innerHTML=`<h2>Riconoscimento AI gratuito</h2>
+  <p>Per riconoscere capo e brand dalle foto serve una <b>chiave AI gratuita tua</b>. Si ottiene in 2 minuti:</p>
+  <ol><li>Vai su <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio → API key</a> e accedi con Google.</li>
+  <li>Tocca <b>Create API key</b> e copia la chiave.</li><li>Incollala qui sotto e salva. Resta <b>solo su questo dispositivo</b>, mai nel codice del sito.</li></ol>
+  <label>Chiave Gemini (gratuita)</label><input id="aikey" type="password" value="${esc(key)}" placeholder="Incolla la chiave…">
+  <div class="row"><button class="btn" onclick="saveKey()">Salva chiave</button><button class="btn sec" onclick="localStorage.removeItem('guardaroba_gemini_key');render();toast('Chiave rimossa')">Rimuovi</button></div>
+  <p class="mut">Senza chiave l'app funziona lo stesso: compili i campi a mano. Le foto vengono inviate a Google solo quando tocchi “Riconosci con AI”.</p>
+  <h2>Dati</h2><p class="mut">Capi, outfit e foto sono salvati solo in questo browser (IndexedDB). Fai un backup ogni tanto.</p>
+  <div class="row"><button class="btn sec" onclick="exportData()">Esporta backup JSON</button>
+  <label class="btn sec" style="margin:0">Importa backup<input type="file" accept=".json" hidden onchange="importData(this)"></label></div>`;
+ }
+}
+function renderKeep(el){const v=el.value,p=el.selectionStart;render();const n=document.querySelector('input[placeholder^="Cerca"]');if(n){n.focus();n.setSelectionRange(p,p)}}
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render()});
+function saveKey(){localStorage.setItem("guardaroba_gemini_key",$("#aikey").value.trim());toast("Chiave salvata su questo dispositivo ✓")}
+function copyAd(id){const it=items.find(i=>i.id===id);navigator.clipboard.writeText(adText(it)).then(()=>toast("Testo annuncio copiato ✓"))}
+function exportData(){const b=new Blob([JSON.stringify({items,outfits},null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="guardaroba-backup.json";a.click()}
+function importData(inp){const f=inp.files[0];if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);items=d.items||[];outfits=d.outfits||[];save();render();toast("Backup importato ✓")}catch(e){toast("File non valido")}})}
+
+/* --- Form capo --- */
+let draft=null;
+function editItem(id){
+ const it=id?JSON.parse(JSON.stringify(items.find(i=>i.id===id))):{id:uid(),name:"",category:"Maglione",brand:"",size:"",color:"",style:"",season:"",conditions:"",paid:"",sellPrice:"",soldPrice:"",state:"guardaroba",pairing:"",description:"",photos:[]};
+ draft=it;openSheet(itemForm(it));
+}
+function itemForm(it){return `<h2>${it.name?"Modifica capo":"Nuovo capo"}</h2>
+<label>Foto (max 10: fronte, retro, etichetta, dettaglio — la prima è la copertina)</label>
+<input type="file" accept="image/*" multiple onchange="addPhotos(this)">
+<div class="thumbs" id="thumbs">${photoThumbs(it)}</div>
+<div class="row"><button class="btn" onclick="recognize()">✨ Riconosci con AI</button><span class="mut" id="aistatus"></span></div>
+<div class="two"><div><label>Nome</label><input id="f_name" value="${esc(it.name)}"></div>
+<div><label>Categoria</label><select id="f_category">${CATS.map(c=>`<option ${it.category===c?"selected":""}>${c}</option>`).join("")}</select></div>
+<div><label>Marca</label><input id="f_brand" value="${esc(it.brand)}"></div>
+<div><label>Taglia</label><input id="f_size" value="${esc(it.size)}"></div>
+<div><label>Colore</label><input id="f_color" value="${esc(it.color)}"></div>
+<div><label>Stile</label><input id="f_style" value="${esc(it.style)}"></div>
+<div><label>Stagione</label><input id="f_season" value="${esc(it.season)}"></div>
+<div><label>Condizioni</label><input id="f_conditions" value="${esc(it.conditions)}" placeholder="Ottime, come nuovo…"></div>
+<div><label>Prezzo pagato €</label><input id="f_paid" type="number" step="0.01" value="${esc(it.paid)}"></div>
+<div><label>Prezzo annuncio Vinted €</label><input id="f_sellPrice" type="number" step="0.01" value="${esc(it.sellPrice)}"></div>
+<div><label>Prezzo venduto €</label><input id="f_soldPrice" type="number" step="0.01" value="${esc(it.soldPrice)}"></div>
+<div><label>Stato</label><select id="f_state">${Object.entries(STATES).map(([k,v])=>`<option value="${k}" ${it.state===k?"selected":""}>${v}</option>`).join("")}</select></div></div>
+<label>Come abbinarlo</label><textarea id="f_pairing" rows="2">${esc(it.pairing)}</textarea>
+<label>Descrizione annuncio</label><textarea id="f_description" rows="4">${esc(it.description)}</textarea>
+<div class="row"><button class="btn" onclick="saveItem()">Salva capo</button>
+<button class="btn sec" onclick="closeSheet()">Annulla</button>
+${items.some(i=>i.id===it.id)?`<button class="btn danger" onclick="delItem('${it.id}')">Elimina</button>`:""}</div>`}
+function photoThumbs(it){return (it.photos||[]).map((p,i)=>`<figure><img src="${p.src}">
+<select onchange="draft.photos[${i}].label=this.value">${["fronte","retro","etichetta","dettaglio"].map(l=>`<option ${p.label===l?"selected":""}>${l}</option>`).join("")}</select>
+<button class="btn sec" onclick="draft.photos.splice(${i},1);document.querySelector('#thumbs').innerHTML=photoThumbs(draft)">Togli</button></figure>`).join("")}
+async function addPhotos(inp){
+ for(const f of [...inp.files].slice(0,10-draft.photos.length)){
+  const src=await compress(f);
+  const guess=draft.photos.length===0?"fronte":draft.photos.length===1?"retro":"dettaglio";
+  draft.photos.push({src,label:guess});
+ }
+ $("#thumbs").innerHTML=photoThumbs(draft);
+ if(localStorage.getItem("guardaroba_gemini_key"))recognize();
+ else $("#aistatus").textContent="Foto aggiunte. Per il riconoscimento automatico inserisci la chiave AI gratuita in Impostazioni, oppure compila a mano.";
+}
+function compress(file){return new Promise(res=>{const img=new Image();img.onload=()=>{const s=Math.min(1,1000/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=img.width*s;c.height=img.height*s;c.getContext("2d").drawImage(img,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",0.82))};img.src=URL.createObjectURL(file)})}
+function readForm(){["name","category","brand","size","color","style","season","conditions","paid","sellPrice","soldPrice","state","pairing","description"].forEach(k=>draft[k]=$("#f_"+k).value)}
+async function saveItem(){readForm();const i=items.findIndex(x=>x.id===draft.id);if(i>=0)items[i]=draft;else items.unshift(draft);await save();closeSheet();render();toast("Capo salvato ✓")}
+async function delItem(id){if(!confirm("Eliminare questo capo?"))return;items=items.filter(i=>i.id!==id);outfits.forEach(o=>o.itemIds=o.itemIds.filter(x=>x!==id));await save();closeSheet();render()}
+
+/* --- Riconoscimento AI (Gemini, chiave dell'utente) --- */
+async function recognize(){
+ readForm();
+ const key=localStorage.getItem("guardaroba_gemini_key");
+ const st=$("#aistatus");
+ if(!draft.photos.length){st.textContent="Prima carica almeno una foto (fronte + etichetta è il top).";return}
+ if(!key){st.innerHTML='Serve la chiave AI gratuita: vai in <b>Impostazioni AI</b>, ci vogliono 2 minuti. Intanto puoi compilare a mano.';return}
+ st.textContent="✨ Sto guardando le foto…";
+ try{
+  const parts=[{text:`Sei un esperto di moda e reselling. Guarda le foto di questo capo (etichettate fronte/retro/etichetta/dettaglio) e rispondi SOLO con JSON valido, senza markdown, con chiavi: name, category (una di: ${CATS.join(", ")}), brand, size, color, style, season, conditions, pairing (come abbinarlo, 1 frase), description (descrizione annuncio Vinted in italiano, 3-5 frasi, onesta), warnings (array di stringhe). Se marca o taglia non si leggono dall'etichetta, lascia brand/size vuoti e aggiungi in warnings "Marca non leggibile" o "Taglia non leggibile": NON inventare mai marca o taglia.`}];
+  draft.photos.slice(0,6).forEach(p=>parts.push({inline_data:{mime_type:"image/jpeg",data:p.src.split(",")[1]}}));
+  const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key="+encodeURIComponent(key),
+   {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:"application/json"}})});
+  if(!r.ok)throw new Error("HTTP "+r.status);
+  const j=await r.json();const txt=j.candidates[0].content.parts.map(p=>p.text||"").join("");
+  const d=JSON.parse(txt);
+  ["name","category","brand","size","color","style","season","conditions","pairing","description"].forEach(k=>{if(d[k])draft[k]=d[k]});
+  openSheet(itemForm(draft));
+  $("#aistatus").textContent="✓ Riconosciuto! Controlla i campi e correggi se serve."+((d.warnings||[]).length?" ⚠ "+d.warnings.join(" · "):"");
+ }catch(e){st.textContent="Riconoscimento non riuscito ("+e.message+"). Controlla chiave e connessione, oppure compila a mano."}
+}
+
+/* --- Outfit --- */
+let draftOutfit=null;
+function editOutfit(id){
+ draftOutfit=id?JSON.parse(JSON.stringify(outfits.find(o=>o.id===id))):{id:uid(),name:"",notes:"",public:false,itemIds:[]};
+ openSheet(`<h2>${id?"Modifica":"Nuovo"} outfit</h2>
+ <label>Nome set</label><input id="o_name" value="${esc(draftOutfit.name)}" placeholder="Es. Serata invernale">
+ <label>Note / stile</label><textarea id="o_notes" rows="2">${esc(draftOutfit.notes)}</textarea>
+ <label class="check"><input type="checkbox" id="o_public" ${draftOutfit.public?"checked":""}> Mostra in vetrina pubblica</label>
+ <label>Capi del set (lo stesso capo può stare in più outfit)</label>
+ ${items.length?items.map(i=>`<label class="check"><input type="checkbox" value="${i.id}" ${draftOutfit.itemIds.includes(i.id)?"checked":""}>${cover(i)?`<img src="${cover(i)}">`:""}<span>${esc(i.name)} <span class="mut">${esc(i.brand||"")} · ${STATES[i.state]}</span></span></label>`).join(""):'<p class="mut">Prima aggiungi qualche capo nel Guardaroba.</p>'}
+ <div class="row"><button class="btn" onclick="saveOutfit()">Salva outfit</button><button class="btn sec" onclick="closeSheet()">Annulla</button></div>`);
+}
+async function saveOutfit(){draftOutfit.name=$("#o_name").value;draftOutfit.notes=$("#o_notes").value;draftOutfit.public=$("#o_public").checked;
+ draftOutfit.itemIds=[...document.querySelectorAll('.check input[type=checkbox][value]')].filter(c=>c.checked).map(c=>c.value);
+ const i=outfits.findIndex(o=>o.id===draftOutfit.id);if(i>=0)outfits[i]=draftOutfit;else outfits.unshift(draftOutfit);
+ await save();closeSheet();tab="outfit";render();toast("Outfit salvato ✓")}
+async function delOutfit(id){if(!confirm("Eliminare questo outfit?"))return;outfits=outfits.filter(o=>o.id!==id);await save();render()}
+function openSheet(html){$("#sheet").innerHTML=html;$("#modal").classList.add("open")}
+function closeSheet(){$("#modal").classList.remove("open")}
+$("#modal").addEventListener("click",e=>{if(e.target.id==="modal")closeSheet()});
+(async()=>{await DB.open();items=await DB.get("items")||[];outfits=await DB.get("outfits")||[];render();
+ if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})})();
+</script>
+</body>
+</html>
