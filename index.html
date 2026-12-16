@@ -18,14 +18,10 @@
 .wrap{max-width:1024px;margin:0 auto;padding:0 16px 112px}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-top:20px}@media(min-width:640px){.stats{grid-template-columns:repeat(4,1fr)}}
 .stat{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:12px 16px}.stat .l{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}.stat b{font-family:Archivo,sans-serif;font-weight:800;font-size:20px;display:block;white-space:nowrap}@media(min-width:640px){.stat b{font-size:24px}}
-.vetrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px}
-.pillbtn{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:8px 16px;font-size:14px;font-weight:600;cursor:pointer;min-height:36px}
 nav{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 95%,transparent);backdrop-filter:blur(8px);margin:14px -16px 0;padding:8px 16px}
-.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:4px}
-.seg button,.seg2 button{border:0;background:transparent;color:var(--dim);border-radius:12px;padding:10px 4px;font-size:14px;font-weight:700;cursor:pointer;min-height:36px}
-.seg2{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:4px;margin-top:6px}
-.seg2 button{padding:8px 4px;font-size:13px}
-.seg button.on,.seg2 button.on{background:var(--accent);color:var(--on-accent)}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:4px}@media(max-width:639px){.seg button:nth-child(4){grid-column:span 1}.seg button:nth-child(5){grid-column:span 2}}@media(min-width:640px){.seg{grid-template-columns:repeat(5,1fr)}}
+.seg button{border:0;background:transparent;color:var(--dim);border-radius:12px;padding:10px 4px;font-size:14px;font-weight:700;cursor:pointer;min-height:36px}
+.seg button.on{background:var(--accent);color:var(--on-accent)}
 .search{width:100%;border:1px solid var(--border);background:var(--surface);border-radius:16px;padding:12px 14px;font-size:16px;color:var(--text);margin-top:14px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .chip{border:1px solid var(--border);background:var(--surface);color:var(--dim);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:600;cursor:pointer;min-height:36px}
@@ -87,10 +83,9 @@ a{color:var(--accent)}.pos{color:var(--green)}.neg{color:var(--red)}
 <body>
 <div class="wrap">
 <div id="topstats"></div>
-<div class="vetrow"><button class="pillbtn" onclick="tab='vetrina';render()">👁 Anteprima vetrina pubblica</button><span class="mut">La vista da condividere: solo capi in vendita e outfit pubblici, senza prezzi di acquisto e margini.</span></div>
 <nav><div class="seg" id="tabs">
-<button data-tab="guardaroba">👕 Guardaroba</button><button data-tab="outfit">✨ Outfit</button><button data-tab="magazzino">📦 Magazzino</button>
-</div><div class="seg2" id="tabs2"><button data-tab="vetrina">Vetrina pubblica</button><button data-tab="impostazioni">Impostazioni AI</button></div></nav>
+<button data-tab="guardaroba">👕 Guardaroba</button><button data-tab="outfit">✨ Outfit</button><button data-tab="magazzino">📦 Magazzino</button><button data-tab="vetrina">👁 Vetrina</button><button data-tab="impostazioni">🤖 Impostazioni AI</button>
+</div></nav>
 <main id="app"></main>
 </div>
 <button class="fab" id="fab" onclick="fabAction()">＋ Aggiungi capo</button>
@@ -137,7 +132,7 @@ function topStats(){const pot=items.filter(i=>i.state==="vendita").reduce((s,i)=
  fab.style.display=(tab==="vetrina"||tab==="impostazioni")?"none":"block";}
 function fabAction(){tab==="outfit"?editOutfit():editItem()}
 function render(){
- document.querySelectorAll("#tabs button,#tabs2 button").forEach(b=>{b.classList.toggle("on",b.dataset.tab===tab);b.setAttribute("aria-pressed",b.dataset.tab===tab)});topStats();
+ document.querySelectorAll("#tabs button").forEach(b=>{b.classList.toggle("on",b.dataset.tab===tab);b.setAttribute("aria-pressed",b.dataset.tab===tab)});topStats();
  const a=$("#app");
  if(tab==="guardaroba"){
   const cats=[...new Set(items.map(i=>i.category).filter(Boolean))];
@@ -189,7 +184,7 @@ function render(){
  }
 }
 function renderKeep(el){const v=el.value,p=el.selectionStart;render();const n=document.querySelector('.search');if(n){n.focus();n.setSelectionRange(p,p)}}
-document.querySelectorAll("#tabs button,#tabs2 button").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render()});
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render()});
 function saveKey(){localStorage.setItem("guardaroba_gemini_key",$("#aikey").value.trim());toast("Chiave salvata su questo dispositivo ✓")}
 function copyAd(id){const it=items.find(i=>i.id===id);navigator.clipboard.writeText(adText(it)).then(()=>toast("Testo annuncio copiato ✓"))}
 function exportData(){const b=new Blob([JSON.stringify({items,outfits},null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="guardaroba-backup.json";a.click()}
